@@ -239,7 +239,7 @@ def notify(title, body=""):
         return
     try:
         subprocess.Popen(
-            [sender, "-a", "Android Emulators", "-i", "phone", title, body],
+            [sender, "-a", "AVD Tray", "-i", "phone", title, body],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -255,12 +255,12 @@ class EmulatorTray:
 
     def __init__(self):
         self.indicator = AppIndicator.Indicator.new(
-            "android-emulators-tray",
+            "avd-tray",
             self._pick_icon(),
             AppIndicator.IndicatorCategory.APPLICATION_STATUS,
         )
         self.indicator.set_status(AppIndicator.IndicatorStatus.ACTIVE)
-        self.indicator.set_title("Android Emulators")
+        self.indicator.set_title("AVD Tray")
 
         self.menu = Gtk.Menu()
         self.indicator.set_menu(self.menu)
@@ -400,7 +400,7 @@ class EmulatorTray:
 
 def main():
     if not EMULATOR:
-        notify("Android Emulators Tray", "Emulator binary not found. Check your Android SDK.")
+        notify("AVD Tray", "Emulator binary not found. Check your Android SDK.")
     apply_default_autostart()  # run-on-startup is on by default (first run only)
     EmulatorTray()
     # Ctrl-C friendly.
