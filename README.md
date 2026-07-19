@@ -63,35 +63,30 @@ AppIndicator/StatusNotifierItem tray icon.
 Everything else — autostart, notifications, the scrollable menu — follows
 freedesktop standards and needs no per-desktop setup.
 
-## Install (app launcher + autostart)
+## Install (one command)
+
+No zip, no clone needed — this downloads the app, registers an app-menu launcher,
+enables autostart on login, and starts it right away:
 
 ```bash
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/tuzkituan/avd-tray/main/install.sh | bash
 ```
 
-This registers the app in your application menu and enables autostart on login.
+The app installs to `~/.local/share/avd-tray/`. Re-running the command updates it
+in place. You can toggle autostart any time from the tray menu (**Run on startup**).
 
-You can also toggle autostart at any time from the tray menu (**Run on startup**)
-— no need to re-run the installer.
+> If you've cloned the repo, `./install.sh` does the same thing using the local files.
 
-## Uninstall
+## Uninstall (one command)
 
-1. **Quit the app** — right-click the tray icon → **Quit** (or `pkill -f emulator_tray.py`).
-2. **Disable autostart** — either untick **Run on startup** before quitting, or:
-   ```bash
-   rm -f ~/.config/autostart/emulator-tray.desktop
-   ```
-3. **Remove the app-menu launcher**:
-   ```bash
-   rm -f ~/.local/share/applications/emulator-tray.desktop
-   ```
-4. **Remove the project files** (optional):
-   ```bash
-   rm -rf ~/projects/avd-tray
-   ```
+Stops the app and removes everything it installed (your emulators, AVDs, and the
+SDK are left untouched):
 
-Nothing is installed system-wide and no packages are added, so those files are
-all there is to remove.
+```bash
+curl -fsSL https://raw.githubusercontent.com/tuzkituan/avd-tray/main/uninstall.sh | bash
+```
+
+Nothing is installed system-wide and no packages are added.
 
 ## Notes
 

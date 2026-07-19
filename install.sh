@@ -1,24 +1,37 @@
 #!/usr/bin/env bash
-# Install the Android Emulators tray app: register it as an app launcher and
-# enable autostart on login. Idempotent — safe to re-run.
+# avd-tray installer. Works two ways:
+#   • locally:   ./install.sh        (uses the emulator_tray.py sitting next to it)
+#   • one-liner: curl -fsSL <raw>/install.sh | bash   (downloads what it needs)
+# Idempotent — safe to re-run.
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PY="$(command -v python3)"
-APP="${SCRIPT_DIR}/emulator_tray.py"
+REPO_RAW="https://raw.githubusercontent.com/tuzkituan/avd-tray/main"
+APP_DIR="${HOME}/.local/share/avd-tray"
+APP="${APP_DIR}/emulator_tray.py"
+PY="$(command -v python3 || true)"
+AUTOSTART="${HOME}/.config/autostart/avd-tray.desktop"
+LAUNCHER="${HOME}/.local/share/applications/avd-tray.desktop"
 
-AUTOSTART_DIR="${HOME}/.config/autostart"
-APPS_DIR="${HOME}/.local/share/applications"
-DESKTOP_NAME="emulator-tray.desktop"
+[ -n "${PY}" ] || { echo "python3 not found on PATH." >&2; exit 1; }
 
-mkdir -p "${AUTOSTART_DIR}" "${APPS_DIR}"
+mkdir -p "${APP_DIR}" "$(dirname "${AUTOSTART}")" "$(dirname "${LAUNCHER}")"
 
-# Generate a .desktop with absolute paths resolved for THIS machine.
+# Obtain emulator_tray.py: prefer a copy next to this script (local checkout),
+# otherwise download it from the repo (curl | bash install).
+SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" 2>/dev/null && pwd || true)"
+if [ -n "${SRC_DIR}" ] && [ -f "${SRC_DIR}/emulator_tray.py" ]; then
+  cp "${SRC_DIR}/emulator_tray.py" "${APP}"
+else
+  curl -fsSL "${REPO_RAW}/emulator_tray.py" -o "${APP}"
+fi
+chmod +x "${APP}"
+
+# Generate the .desktop entries (app launcher + autostart) pointing at APP.
 gen_desktop() {
   cat <<EOF
 [Desktop Entry]
 Type=Application
-Name=Android Emulators Tray
+Name=AVD Tray
 Comment=Launch/close all Android emulators from the system tray
 Exec=${PY} ${APP}
 Icon=phone
@@ -27,27 +40,21 @@ Categories=Development;
 X-GNOME-Autostart-enabled=true
 EOF
 }
+gen_desktop > "${AUTOSTART}"
+gen_desktop > "${LAUNCHER}"
 
-gen_desktop > "${AUTOSTART_DIR}/${DESKTOP_NAME}"
-gen_desktop > "${APPS_DIR}/${DESKTOP_NAME}"
-chmod +x "${APP}"
+# Drop entries from the pre-rename version so login doesn't start two icons.
+rm -f "${HOME}/.config/autostart/emulator-tray.desktop" \
+      "${HOME}/.local/share/applications/emulator-tray.desktop"
 
-echo "Installed:"
-echo "  autostart : ${AUTOSTART_DIR}/${DESKTOP_NAME}"
-echo "  launcher  : ${APPS_DIR}/${DESKTOP_NAME}"
-echo
-
-# Start the tray app now (detached) so it survives this shell. Skip if it is
-# already running to avoid a duplicate tray icon.
-if pgrep -f "emulator_tray.py" >/dev/null 2>&1; then
-  echo "Already running — leaving the existing instance in place."
+# Start it now (detached) unless it's already running.
+if pgrep -f "${APP}" >/dev/null 2>&1; then
+  echo "avd-tray is already running — left in place."
 else
   setsid "${PY}" "${APP}" >/dev/null 2>&1 < /dev/null &
   disown 2>/dev/null || true
-  echo "Started — look for the phone icon in your system tray."
+  echo "avd-tray installed and started — look for the phone icon in your system tray."
 fi
 
-echo
-echo "To uninstall:"
-echo "  pkill -f emulator_tray.py"
-echo "  rm -f ${AUTOSTART_DIR}/${DESKTOP_NAME} ${APPS_DIR}/${DESKTOP_NAME}"
+echo "Installed to : ${APP}"
+echo "Uninstall    : curl -fsSL ${REPO_RAW}/uninstall.sh | bash"
