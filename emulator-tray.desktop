@@ -2,7 +2,7 @@
 Type=Application
 Name=Android Emulators Tray
 Comment=Launch/close all Android emulators from the system tray
-Exec=/usr/bin/python3 /home/tuzkituan/projects/kde-android-emulators/emulator_tray.py
+Exec=/usr/bin/python3 /home/tuzkituan/projects/avd-tray/emulator_tray.py
 Icon=phone
 Terminal=false
 Categories=Development;
