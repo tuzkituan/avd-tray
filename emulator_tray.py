@@ -173,7 +173,7 @@ def close_serial(serial):
 # Autostart (run on login) — managed via a .desktop file in ~/.config/autostart
 # --------------------------------------------------------------------------
 AUTOSTART_PATH = os.path.join(
-    os.path.expanduser("~"), ".config", "autostart", "emulator-tray.desktop"
+    os.path.expanduser("~"), ".config", "autostart", "avd-tray.desktop"
 )
 
 
@@ -187,7 +187,7 @@ def _autostart_desktop_contents():
     return (
         "[Desktop Entry]\n"
         "Type=Application\n"
-        "Name=Android Emulators Tray\n"
+        "Name=AVD Tray\n"
         "Comment=Launch/close all Android emulators from the system tray\n"
         f"Exec={py} {app}\n"
         "Icon=phone\n"
@@ -209,6 +209,25 @@ def set_autostart(enabled):
         return True
     except OSError:
         return False
+
+
+# Marker recording that we've applied the default-on-first-run behaviour, so a
+# later "untick" is respected instead of being re-enabled on every launch.
+_INIT_MARKER = os.path.join(
+    os.path.expanduser("~"), ".config", "avd-tray", "initialized"
+)
+
+
+def apply_default_autostart():
+    """On the very first run, enable run-on-startup by default."""
+    if os.path.exists(_INIT_MARKER):
+        return
+    set_autostart(True)
+    try:
+        os.makedirs(os.path.dirname(_INIT_MARKER), exist_ok=True)
+        open(_INIT_MARKER, "w").close()
+    except OSError:
+        pass
 
 
 # --------------------------------------------------------------------------
@@ -382,6 +401,7 @@ class EmulatorTray:
 def main():
     if not EMULATOR:
         notify("Android Emulators Tray", "Emulator binary not found. Check your Android SDK.")
+    apply_default_autostart()  # run-on-startup is on by default (first run only)
     EmulatorTray()
     # Ctrl-C friendly.
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 2, Gtk.main_quit)  # SIGINT
